@@ -141,6 +141,15 @@ def main(out_dir):
     ff('-display_rotation', '-90', '-i', os.path.join(out_dir, 'portrait_stored.mp4'), '-c', 'copy',
        os.path.join(out_dir, 'portrait.mp4'))
     clips['portrait'] = dict(p, file='portrait.mp4')
+    # Real-time 120 fps, like a phone's 120 fps mode. The ball drifts sideways by only ~0.13 px per
+    # frame, which an evolving template must follow without stalling. A copy trimmed the way phones
+    # trim (stream copy behind an edit list) checks that frame times still line up.
+    c120 = render_clip('drop120.mp4', out_dir, 1280, 720, 120, 1.2, 380, 660, 200, 700, seed=5)
+    clips['rt120'] = c120
+    ff('-ss', '0.1', '-i', os.path.join(out_dir, 'drop120.mp4'), '-c', 'copy', os.path.join(out_dir, 'trim120.mp4'))
+    cut = 12  # 0.1 s at 120 fps
+    clips['trim120'] = dict(c120, file='trim120.mp4', frames=c120['frames'] - cut, release=c120['release'] - cut,
+                            contact=c120['contact'] - cut, truth=c120['truth'][cut:])
     # Slow motion: captured at 240 fps, saved as a 30 fps file.
     s = render_clip('slowmo.mp4', out_dir, 960, 540, 240, 0.75, 300, 500, 150, 520, seed=3, file_fps=30)
     clips['slowmo'] = s

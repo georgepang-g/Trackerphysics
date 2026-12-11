@@ -91,6 +91,48 @@ for (const method of ['template', 'color']) {
   });
 }
 
+test('template tracking follows sub-pixel motion (slow drift at high frame rates)', () => {
+  // A ball creeping 0.1 px per frame, as a slow sideways drift looks at 120 fps. With the
+  // template updating every frame it must not absorb the motion and stall.
+  const W = 120, H = 80, R = 10, n = 80, vx = 0.1, vy = 0.07;
+  const at = (i) => ({ x: 40 + vx * i, y: 35 + vy * i });
+  const frame = (i) => {
+    const { x, y } = at(i);
+    const data = new Uint8ClampedArray(W * H * 4);
+    for (let py = 0; py < H; py++) {
+      for (let px = 0; px < W; px++) {
+        // Anti-aliased, shaded disk on a smoothly varying background.
+        const cov = Math.max(0, Math.min(1, R + 0.5 - Math.hypot(px + 0.5 - x, py + 0.5 - y)));
+        const shade = 0.8 + 0.4 * ((px + 0.5 - x) + (py + 0.5 - y)) / (2 * R);
+        const bgv = 120 + 30 * Math.sin(px * 0.05) + 20 * Math.cos(py * 0.07);
+        const k = (py * W + px) * 4;
+        data[k] = bgv + cov * (220 * shade - bgv);
+        data[k + 1] = bgv + cov * (90 * shade - bgv);
+        data[k + 2] = bgv + cov * (30 * shade - bgv);
+        data[k + 3] = 255;
+      }
+    }
+    return { width: W, height: H, data };
+  };
+  const f0 = frame(0);
+  const s = at(0);
+  const tpl = tracker.makeTemplate(f0, s.x - 0.5, s.y - 0.5, R + 2);
+  const hist = [{ frame: 0, x: s.x - 0.5, y: s.y - 0.5 }];
+  let maxErr = 0;
+  for (let i = 1; i < n; i++) {
+    const img = frame(i);
+    const p = tracker.predict(hist, i);
+    const m = tracker.matchTemplate(img, tpl, p.x, p.y, 15);
+    tracker.evolveTemplate(tpl, img, m.x, m.y, 0.2);
+    hist.push({ frame: i, x: m.x, y: m.y });
+    if (hist.length > 3) hist.shift();
+    const t = at(i);
+    maxErr = Math.max(maxErr, Math.hypot(m.x + 0.5 - t.x, m.y + 0.5 - t.y));
+  }
+  assert.ok(maxErr < 0.6, `max position error ${maxErr.toFixed(2)} px over ${(n * Math.hypot(vx, vy)).toFixed(1)} px of motion`);
+  console.log(`     max pos err ${maxErr.toFixed(2)} px over ${(n * Math.hypot(vx, vy)).toFixed(1)} px of motion`);
+});
+
 test('three-frame differencing finds the moving ball', () => {
   const i = 20;
   const found = tracker.findMovingObject(frames[i - 3], frames[i], frames[i + 3]);

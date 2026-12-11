@@ -90,11 +90,23 @@
     return { r, offsets, values };
   }
 
+  /*
+   * Sample the patch centred exactly on (cx, cy), with bilinear interpolation between pixels.
+   * Rounding the centre to a whole pixel would let the evolving template absorb any motion
+   * smaller than half a pixel per frame (common at 120 fps and up), so the track would stall.
+   */
   function sample(img, cx, cy, offsets, out) {
-    const x0 = Math.round(cx), y0 = Math.round(cy);
+    const x0 = Math.floor(cx), y0 = Math.floor(cy);
+    const fx = cx - x0, fy = cy - y0;
+    const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+    const W = img.width, H = img.height, d = img.data;
     for (let k = 0, j = 0; k < offsets.length; k += 2, j += 3) {
-      const p = pixel(img, x0 + offsets[k], y0 + offsets[k + 1]);
-      out[j] = p[0]; out[j + 1] = p[1]; out[j + 2] = p[2];
+      const xa = clamp(x0 + offsets[k], 0, W - 1), xb = clamp(x0 + offsets[k] + 1, 0, W - 1);
+      const ya = clamp(y0 + offsets[k + 1], 0, H - 1), yb = clamp(y0 + offsets[k + 1] + 1, 0, H - 1);
+      const i00 = (ya * W + xa) * 4, i10 = (ya * W + xb) * 4, i01 = (yb * W + xa) * 4, i11 = (yb * W + xb) * 4;
+      for (let c = 0; c < 3; c++) {
+        out[j + c] = w00 * d[i00 + c] + w10 * d[i10 + c] + w01 * d[i01 + c] + w11 * d[i11 + c];
+      }
     }
     return out;
   }

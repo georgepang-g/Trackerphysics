@@ -138,6 +138,8 @@ function serve() {
     ['webm', 'VP9 WebM'],
     ['4k', '4K MP4 (scaled to 1920 wide)'],
     ['portrait', 'portrait phone clip with rotation metadata'],
+    ['rt120', '120 fps real-time clip with slow sideways drift'],
+    ['trim120', '120 fps clip trimmed on the phone (edit list)'],
   ];
   for (const [key, label] of cases) {
     const c = truth[key];

@@ -114,7 +114,8 @@ Playwright:
     node tests/browser/e2e.js /tmp/clips
 
 The clips cover H.264 MP4, MOV with audio, VP9 WebM, 4K, a portrait phone clip with rotation
-metadata, and a 240 fps slow-motion clip saved at 30 fps. Each run checks the tracked positions
+metadata, a real-time 120 fps clip (also trimmed the way a phone trims it), and a 240 fps
+slow-motion clip saved at 30 fps. Each run checks the tracked positions
 against the true ball and g against 9.81 m/s².
 
 ## Limits
